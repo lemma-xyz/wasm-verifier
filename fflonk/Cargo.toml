@@ -1,0 +1,8 @@
+[package]
+name = "fflonk"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bellman = {package = "zksync_bellman", version = "0.32.5"}
+rand = { workspace = true }

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fflonk WASM Verifier Demo</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        h1 {
+            color: #333;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 10px 5px 10px 0;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #007bff;
+        }
+        .success {
+            border-left-color: #28a745 !important;
+            background-color: #d4edda !important;
+            color: #155724;
+        }
+        .error {
+            border-left-color: #dc3545 !important;
+            background-color: #f8d7da !important;
+            color: #721c24;
+        }
+        .loading {
+            border-left-color: #ffc107 !important;
+            background-color: #fff3cd !important;
+            color: #856404;
+        }
+        .info {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e7f3ff;
+            border-radius: 4px;
+            border-left: 4px solid #2196F3;
+        }
+        code {
+            background-color: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>Fflonk Proof Verifier (WASM)</h1>
+
+    <div class="info">
+        <strong>About:</strong> This demo shows the fflonk proof verification system compiled to WebAssembly,
+        running directly in your browser. Click the button below to verify a proof using the WASM module.
+    </div>
+
+    <div style="margin-top: 30px;">
+        <button id="verify" disabled>Verify Proof</button>
+        <button id="verifyMessage" disabled>Verify and Get Message</button>
+    </div>
+
+    <div id="result" style="display: none;"></div>
+
+    <script type="module">
+        // Import the WASM module
+        // Make sure to build first: ./build.sh
+        import init, { verify_proof, verify_and_get_message } from './pkg/web/wasm_verifier.js';
+
+        const verifyBtn = document.getElementById('verify');
+        const verifyMessageBtn = document.getElementById('verifyMessage');
+        const resultDiv = document.getElementById('result');
+
+        function showResult(message, type = 'info') {
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = message;
+            resultDiv.className = type;
+        }
+
+        async function initWasm() {
+            try {
+                showResult('Loading WASM module...', 'loading');
+
+                // Initialize the WASM module
+                await init();
+
+                showResult('WASM module loaded successfully! Ready to verify proofs.', 'success');
+
+                // Enable buttons
+                verifyBtn.disabled = false;
+                verifyMessageBtn.disabled = false;
+            } catch (error) {
+                showResult(`Failed to initialize WASM: ${error.message}`, 'error');
+                console.error('WASM initialization error:', error);
+            }
+        }
+
+        // Verify proof button handler
+        verifyBtn.addEventListener('click', () => {
+            try {
+                const startTime = performance.now();
+                const result = verify_proof();
+                const endTime = performance.now();
+                const duration = (endTime - startTime).toFixed(2);
+
+                const message = `Verification result: ${result ? '✓ Valid' : '✗ Invalid'}\nTime taken: ${duration}ms`;
+                showResult(message, result ? 'success' : 'error');
+            } catch (error) {
+                showResult(`Error during verification: ${error.message}`, 'error');
+                console.error('Verification error:', error);
+            }
+        });
+
+        // Verify and get message button handler
+        verifyMessageBtn.addEventListener('click', () => {
+            try {
+                const startTime = performance.now();
+                const message = verify_and_get_message();
+                const endTime = performance.now();
+                const duration = (endTime - startTime).toFixed(2);
+
+                const fullMessage = `${message}\nTime taken: ${duration}ms`;
+                showResult(fullMessage, message.includes('Valid') ? 'success' : 'error');
+            } catch (error) {
+                showResult(`Error during verification: ${error.message}`, 'error');
+                console.error('Verification error:', error);
+            }
+        });
+
+        // Initialize WASM on page load
+        initWasm();
+    </script>
+
+    <div class="info" style="margin-top: 40px;">
+        <h3>How to use this demo:</h3>
+        <ol>
+            <li>Build the WASM module: <code>./build.sh</code> or <code>npm run build:web</code></li>
+            <li>Serve this HTML file using a local web server (required for WASM loading)</li>
+            <li>Example: <code>python3 -m http.server 8000</code></li>
+            <li>Open <code>http://localhost:8000/example.html</code> in your browser</li>
+            <li>Click the buttons to verify proofs!</li>
+        </ol>
+    </div>
+</body>
+</html>

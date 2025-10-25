@@ -1,0 +1,10 @@
+[workspace]
+members = [
+    "fflonk",
+    "wasm-verifier",
+]
+resolver = "2"
+
+[workspace.dependencies]
+rand = "0.4"
+fflonk = { path = "./fflonk" }
